@@ -217,12 +217,26 @@ canvas{display:block}
 
 /* ---------- 结算 ---------- */
 #screen-result{background:linear-gradient(160deg,#fbfcfe,#eef2f7)}
-.result-card{position:absolute;left:50%;top:50%;width:660px;margin:-260px 0 0 -330px;text-align:center}
+.result-card{position:absolute;left:50%;top:50%;width:660px;margin:-305px 0 0 -330px;text-align:center}
 .result-kicker{font-size:12px;letter-spacing:6px;color:var(--muted);font-weight:700}
 .result-card h1{font-size:52px;margin:12px 0 8px;font-weight:900;letter-spacing:2px}
 .result-reason{font-size:16px;color:var(--ink2)}
-#result-preview{width:560px;height:180px;margin:6px auto 18px}
+#result-preview{width:560px;height:120px;margin:4px auto 12px}
 .result-actions{display:flex;gap:12px;justify-content:center}
+
+/* ---------- V1.1：结算页本地战绩板 ---------- */
+.result-stats{margin-top:14px;border-top:1px solid var(--line);padding-top:12px;text-align:left}
+.rs-head{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;margin-bottom:8px}
+.rs-head span{font-weight:400;color:var(--muted);font-size:11px;flex:1}
+.rs-head button{font-size:11px;color:var(--muted);border:1px solid var(--line2);border-radius:6px;padding:3px 9px;background:#fff}
+.rs-head button:hover{color:var(--p1);border-color:var(--p1)}
+.rs-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}
+.rs-cell{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:7px 4px;text-align:center}
+.rs-cell b{display:block;font-size:19px;font-weight:800;line-height:1.2}
+.rs-cell small{display:block;font-size:10px;color:var(--muted);margin-top:3px}
+.rs-recent{font-size:11px;color:var(--ink2);line-height:1.85;max-height:104px;overflow:hidden}
+.rs-recent i{font-style:normal;color:var(--muted);margin-left:10px}
+.rs-win{color:var(--ok);font-weight:800}.rs-lose{color:var(--p1);font-weight:800}
 
 /* ---------- 横屏引导 ---------- */
 #rotate-hint{display:none;position:fixed;inset:0;background:#f4f6f9;z-index:99;flex-direction:column;align-items:center;justify-content:center;gap:14px;
@@ -690,6 +704,11 @@ body.desktop-mode .joystick{opacity:.12;pointer-events:none}
           <button class="btn solid" id="btn-again">再来一局</button>
           <button class="btn ghost" id="btn-change-weapon">更换武器</button>
           <button class="btn ghost" id="btn-result-menu">返回主菜单</button>
+        </div>
+        <div class="result-stats" id="result-stats">
+          <div class="rs-head">本地战绩 <span id="rs-summary">—</span><button id="btn-clear-stats">清空</button></div>
+          <div class="rs-grid" id="rs-grid"></div>
+          <div class="rs-recent" id="rs-recent"></div>
         </div>
       </div>
     </section>
@@ -3029,6 +3048,66 @@ body.desktop-mode .joystick{opacity:.12;pointer-events:none}
 
 </script>
 <script>
+/* ---- stats.js ---- */
+/* =========================================================
+ * V1.1 新增：本地战绩统计
+ * 对局结束后自动记录胜负、模式、武器、地图、用时；数据只存在本机
+ * localStorage，不上传、不依赖网络。最多保留最近 50 局。
+ * ======================================================= */
+(function (global) {
+  'use strict';
+  const KEY = 'huochairen-duizhan-stats-v1';
+  const MAX = 50;
+
+  function load() {
+    try {
+      const v = JSON.parse(global.localStorage.getItem(KEY) || '[]');
+      return Array.isArray(v) ? v : [];
+    } catch (e) { return []; }
+  }
+  function save(list) {
+    try { global.localStorage.setItem(KEY, JSON.stringify(list.slice(0, MAX))); }
+    catch (e) { /* 隐私模式 / 容量不足时静默降级 */ }
+  }
+  const MODE_NAME = { single: '单人', local: '本地双人', online: '在线联机' };
+
+  const Stats = {
+    all() { return load(); },
+    /** 记一局。win 为 true 表示玩家 1（本地玩家）获胜 */
+    record(entry) {
+      const list = load();
+      list.unshift(Object.assign({ t: Date.now() }, entry || {}));
+      save(list);
+      return list;
+    },
+    clear() { try { global.localStorage.removeItem(KEY); } catch (e) { /* 忽略 */ } },
+    summary() {
+      const list = load(), total = list.length;
+      const wins = list.filter(x => x && x.win === true).length;
+      const weaponCount = Object.create(null);
+      const mapCount = Object.create(null);
+      list.forEach(x => {
+        if (!x) return;
+        if (x.weaponName) weaponCount[x.weaponName] = (weaponCount[x.weaponName] || 0) + 1;
+        if (x.mapName) mapCount[x.mapName] = (mapCount[x.mapName] || 0) + 1;
+      });
+      const top = obj => Object.keys(obj)
+        .sort((a, b) => obj[b] - obj[a]).slice(0, 3)
+        .map(k => ({ name: k, n: obj[k] }));
+      return {
+        total, wins, losses: total - wins,
+        rate: total ? Math.round(wins / total * 100) : 0,
+        weapons: top(weaponCount), maps: top(mapCount),
+        recent: list.slice(0, 5)
+      };
+    },
+    modeName(k) { return MODE_NAME[k] || k || '未知'; }
+  };
+  global.Stats = Stats;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
 /* ---- net.js ---- */
 /* =========================================================
  * 联机层：房间号 / 随机匹配 / 主机权威 + 状态插值
@@ -3492,7 +3571,7 @@ body.desktop-mode .joystick{opacity:.12;pointer-events:none}
     if (name === 'joystick') { updateJoyEditor(); syncJoyControls(); }
     if (name === 'desktop') syncDesktopUI();
     if (name === 'help') drawHelpJoystick();
-    if (name === 'result') drawResultPreview();
+    if (name === 'result') { drawResultPreview(); renderResultStats(); }
     applyDesktopMode();
   }
   function openJoy() {
@@ -4091,7 +4170,38 @@ body.desktop-mode .joystick{opacity:.12;pointer-events:none}
       : (world.fighters[w].name + ' 获胜');
     $('result-title').textContent = name;
     $('result-reason').textContent = reason || '对战结束';
+    // V1.1：每局结束写入本地战绩（只存本机，不联网）
+    if (typeof Stats !== 'undefined') {
+      const localSeat = mode === 'online' ? net.seat : 0;
+      const myWeapon = localSeat === 0 ? S.w1 : S.w2;
+      Stats.record({
+        win: w === localSeat, mode,
+        weaponName: (Weapons.get(myWeapon) || {}).name || myWeapon,
+        mapName: (world.map && world.map.name) || '自定义地图',
+        duration: Math.round(world.time || 0),
+        reason: reason || '对战结束'
+      });
+    }
     show('result');
+  }
+  function renderResultStats() {
+    if (typeof Stats === 'undefined') return;
+    const s = Stats.summary();
+    $('rs-summary').textContent = s.total ? `累计 ${s.total} 局 · 胜率 ${s.rate}%` : '尚无对局记录';
+    $('rs-grid').innerHTML = [
+      ['总场次', s.total], ['胜场', s.wins], ['败场', s.losses], ['胜率', s.rate + '%']
+    ].map(([k, v]) => `<div class="rs-cell"><b>${v}</b><small>${k}</small></div>`).join('');
+    const fav = s.weapons && s.weapons.length ? s.weapons[0].name + ' ×' + s.weapons[0].n : '—';
+    const recent = s.recent.length
+      ? s.recent.map(r => {
+        const t = new Date(r.t);
+        const stamp = isNaN(t.getTime()) ? '' :
+          `${String(t.getMonth() + 1).padStart(2, '0')}/${String(t.getDate()).padStart(2, '0')} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+        const sec = Math.round(r.duration || 0);
+        return `<div><span class="${r.win ? 'rs-win' : 'rs-lose'}">${r.win ? '胜' : '负'}</span> · ${Stats.modeName(r.mode)} · ${r.weaponName || '—'} · ${r.mapName || '—'} · ${Math.floor(sec / 60)}分${sec % 60}秒<i>${stamp}</i></div>`;
+      }).join('')
+      : '<div style="color:var(--muted)">完成一局后这里会显示记录</div>';
+    $('rs-recent').innerHTML = '<div>常用武器：' + fav + '</div>' + recent;
   }
   function setW(id, key, value) {
     if (hudCache[key] != null && Math.abs(hudCache[key] - value) < .6) return;
@@ -4303,6 +4413,9 @@ body.desktop-mode .joystick{opacity:.12;pointer-events:none}
       show('menu');
     });
 
+    $('btn-clear-stats').addEventListener('click', () => {
+      if (typeof Stats !== 'undefined') { Stats.clear(); renderResultStats(); }
+    });
     $('btn-again').addEventListener('click', () => startBattle(mode));
     $('btn-change-weapon').addEventListener('click', () => show('weapons'));
     $('btn-result-menu').addEventListener('click', () => { if (mode === 'online') net.leave(); show('menu'); });
@@ -4342,6 +4455,7 @@ body.desktop-mode .joystick{opacity:.12;pointer-events:none}
     get desktopMode() { return desktopActive(); },
     get desktopControls() { return desktop; },
     start: startBattle,
+    showResult,
     show
   };
 })();

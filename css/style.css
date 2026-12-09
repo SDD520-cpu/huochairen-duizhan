@@ -205,12 +205,26 @@ canvas{display:block}
 
 /* ---------- 结算 ---------- */
 #screen-result{background:linear-gradient(160deg,#fbfcfe,#eef2f7)}
-.result-card{position:absolute;left:50%;top:50%;width:660px;margin:-260px 0 0 -330px;text-align:center}
+.result-card{position:absolute;left:50%;top:50%;width:660px;margin:-305px 0 0 -330px;text-align:center}
 .result-kicker{font-size:12px;letter-spacing:6px;color:var(--muted);font-weight:700}
 .result-card h1{font-size:52px;margin:12px 0 8px;font-weight:900;letter-spacing:2px}
 .result-reason{font-size:16px;color:var(--ink2)}
-#result-preview{width:560px;height:180px;margin:6px auto 18px}
+#result-preview{width:560px;height:120px;margin:4px auto 12px}
 .result-actions{display:flex;gap:12px;justify-content:center}
+
+/* ---------- V1.1：结算页本地战绩板 ---------- */
+.result-stats{margin-top:14px;border-top:1px solid var(--line);padding-top:12px;text-align:left}
+.rs-head{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;margin-bottom:8px}
+.rs-head span{font-weight:400;color:var(--muted);font-size:11px;flex:1}
+.rs-head button{font-size:11px;color:var(--muted);border:1px solid var(--line2);border-radius:6px;padding:3px 9px;background:#fff}
+.rs-head button:hover{color:var(--p1);border-color:var(--p1)}
+.rs-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}
+.rs-cell{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:7px 4px;text-align:center}
+.rs-cell b{display:block;font-size:19px;font-weight:800;line-height:1.2}
+.rs-cell small{display:block;font-size:10px;color:var(--muted);margin-top:3px}
+.rs-recent{font-size:11px;color:var(--ink2);line-height:1.85;max-height:104px;overflow:hidden}
+.rs-recent i{font-style:normal;color:var(--muted);margin-left:10px}
+.rs-win{color:var(--ok);font-weight:800}.rs-lose{color:var(--p1);font-weight:800}
 
 /* ---------- 横屏引导 ---------- */
 #rotate-hint{display:none;position:fixed;inset:0;background:#f4f6f9;z-index:99;flex-direction:column;align-items:center;justify-content:center;gap:14px;

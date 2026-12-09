@@ -205,7 +205,7 @@
     if (name === 'joystick') { updateJoyEditor(); syncJoyControls(); }
     if (name === 'desktop') syncDesktopUI();
     if (name === 'help') drawHelpJoystick();
-    if (name === 'result') drawResultPreview();
+    if (name === 'result') { drawResultPreview(); renderResultStats(); }
     applyDesktopMode();
   }
   function openJoy() {
@@ -804,7 +804,38 @@
       : (world.fighters[w].name + ' 获胜');
     $('result-title').textContent = name;
     $('result-reason').textContent = reason || '对战结束';
+    // V1.1：每局结束写入本地战绩（只存本机，不联网）
+    if (typeof Stats !== 'undefined') {
+      const localSeat = mode === 'online' ? net.seat : 0;
+      const myWeapon = localSeat === 0 ? S.w1 : S.w2;
+      Stats.record({
+        win: w === localSeat, mode,
+        weaponName: (Weapons.get(myWeapon) || {}).name || myWeapon,
+        mapName: (world.map && world.map.name) || '自定义地图',
+        duration: Math.round(world.time || 0),
+        reason: reason || '对战结束'
+      });
+    }
     show('result');
+  }
+  function renderResultStats() {
+    if (typeof Stats === 'undefined') return;
+    const s = Stats.summary();
+    $('rs-summary').textContent = s.total ? `累计 ${s.total} 局 · 胜率 ${s.rate}%` : '尚无对局记录';
+    $('rs-grid').innerHTML = [
+      ['总场次', s.total], ['胜场', s.wins], ['败场', s.losses], ['胜率', s.rate + '%']
+    ].map(([k, v]) => `<div class="rs-cell"><b>${v}</b><small>${k}</small></div>`).join('');
+    const fav = s.weapons && s.weapons.length ? s.weapons[0].name + ' ×' + s.weapons[0].n : '—';
+    const recent = s.recent.length
+      ? s.recent.map(r => {
+        const t = new Date(r.t);
+        const stamp = isNaN(t.getTime()) ? '' :
+          `${String(t.getMonth() + 1).padStart(2, '0')}/${String(t.getDate()).padStart(2, '0')} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+        const sec = Math.round(r.duration || 0);
+        return `<div><span class="${r.win ? 'rs-win' : 'rs-lose'}">${r.win ? '胜' : '负'}</span> · ${Stats.modeName(r.mode)} · ${r.weaponName || '—'} · ${r.mapName || '—'} · ${Math.floor(sec / 60)}分${sec % 60}秒<i>${stamp}</i></div>`;
+      }).join('')
+      : '<div style="color:var(--muted)">完成一局后这里会显示记录</div>';
+    $('rs-recent').innerHTML = '<div>常用武器：' + fav + '</div>' + recent;
   }
   function setW(id, key, value) {
     if (hudCache[key] != null && Math.abs(hudCache[key] - value) < .6) return;
@@ -1016,6 +1047,9 @@
       show('menu');
     });
 
+    $('btn-clear-stats').addEventListener('click', () => {
+      if (typeof Stats !== 'undefined') { Stats.clear(); renderResultStats(); }
+    });
     $('btn-again').addEventListener('click', () => startBattle(mode));
     $('btn-change-weapon').addEventListener('click', () => show('weapons'));
     $('btn-result-menu').addEventListener('click', () => { if (mode === 'online') net.leave(); show('menu'); });
@@ -1055,6 +1089,7 @@
     get desktopMode() { return desktopActive(); },
     get desktopControls() { return desktop; },
     start: startBattle,
+    showResult,
     show
   };
 })();
