@@ -1,0 +1,10 @@
+{
+  "name": "huochairen-duizhan",
+  "version": "2.1.0",
+  "private": true,
+  "description": "火柴人对战 · 横版布娃娃物理格斗（零依赖 · 安卓 / 苹果横屏摇杆 + 电脑版独立键鼠操控 · 9 张地图含全封闭竞技场）",
+  "scripts": {
+    "start": "node server.js",
+    "build": "node build.js"
+  }
+}

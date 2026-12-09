@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, shrink-to-fit=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
+<meta name="theme-color" content="#f4f6f9">
+<title>火柴人对战 · 布娃娃物理格斗</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="viewport">
+  <div id="stage">
+
+    <!-- ============ 主菜单 ============ -->
+    <section class="screen active" id="screen-menu">
+      <div class="menu-bg-grid"></div>
+      <div class="menu-left">
+        <div class="brand-kicker">RAGDOLL DUEL / 物理火柴人格斗</div>
+        <h1 class="brand">火柴人<span>对战</span></h1>
+        <p class="brand-sub">一根摇杆，掌控走位、蓄力跳与能量盾。<br>转得越快，打得越狠。</p>
+        <canvas id="menu-preview" width="620" height="250"></canvas>
+      </div>
+      <div class="menu-right">
+        <div class="menu-label">选择模式</div>
+        <button class="menu-btn primary" data-mode="single">
+          <span class="mb-title">单人模式</span><span class="mb-desc">对战 AI · 四档难度</span><span class="mb-arrow">›</span>
+        </button>
+        <button class="menu-btn" data-mode="local">
+          <span class="mb-title">本地双人</span><span class="mb-desc">同屏对战 · 左右独立摇杆</span><span class="mb-arrow">›</span>
+        </button>
+        <button class="menu-btn" data-mode="online">
+          <span class="mb-title">在线联机</span><span class="mb-desc">房间号好友 / 随机匹配</span><span class="mb-arrow">›</span>
+        </button>
+        <div class="menu-sep"></div>
+        <div class="menu-small-row">
+          <button class="menu-mini" id="btn-goto-settings">战前设置</button>
+          <button class="menu-mini" id="btn-goto-weapons">武器库</button>
+          <button class="menu-mini" id="btn-goto-joystick">摇杆设置</button>
+          <button class="menu-mini" id="btn-goto-desktop">电脑操控</button>
+          <button class="menu-mini" id="btn-goto-help">操作说明</button>
+        </div>
+        <div class="menu-foot">纯净版 · 无广告 · 无弹窗 · 无推荐浮窗 · 安卓 / 苹果横屏可玩</div>
+      </div>
+    </section>
+
+    <!-- ============ 武器库 ============ -->
+    <section class="screen" id="screen-weapons">
+      <header class="bar">
+        <button class="back-btn" data-back="menu">‹ 返回</button>
+        <div class="bar-title">武器库 <span class="bar-sub" id="weapon-count"></span></div>
+        <div class="bar-right"><span class="hint-text">点击卡片预览 · 选择后返回对战</span></div>
+      </header>
+      <div class="weapon-tabs" id="weapon-tabs">
+        <button class="tab active" data-group="classic">传统十八般兵器</button>
+        <button class="tab" data-group="hero">复仇者联盟主题武器</button>
+      </div>
+      <div class="weapon-body">
+        <div class="weapon-grid" id="weapon-grid"></div>
+        <aside class="weapon-detail">
+          <div class="detail-caption">武器预览</div>
+          <canvas id="weapon-preview" width="360" height="230"></canvas>
+          <h2 id="wd-name">刀</h2>
+          <div class="wd-tag" id="wd-tag">均衡型 · 近战</div>
+          <p class="wd-desc" id="wd-desc"></p>
+          <div class="wd-stats" id="wd-stats"></div>
+          <div class="wd-actions">
+            <button class="btn solid" id="btn-set-p1">装备给 玩家1</button>
+            <button class="btn solid blue" id="btn-set-p2">装备给 玩家2</button>
+          </div>
+          <div class="detail-note" id="wd-equipped"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============ 战前设置 ============ -->
+    <section class="screen" id="screen-settings">
+      <header class="bar">
+        <button class="back-btn" data-back="menu">‹ 返回</button>
+        <div class="bar-title">战前设置</div>
+        <div class="bar-right"><span class="hint-text">设置自动保存</span></div>
+      </header>
+      <div class="settings-body">
+        <div class="set-col">
+          <div class="set-card">
+            <div class="set-head">火柴人颜色</div>
+            <div class="set-row"><label>玩家 1</label><div class="swatches" id="colors-p1"></div></div>
+            <div class="set-row"><label>玩家 2</label><div class="swatches" id="colors-p2"></div></div>
+          </div>
+          <div class="set-card">
+            <div class="set-head">武器切换</div>
+            <div class="set-row"><label>玩家 1</label><select id="select-w1" class="sel"></select></div>
+            <div class="set-row"><label>玩家 2</label><select id="select-w2" class="sel"></select></div>
+            <button class="btn ghost wide" id="btn-open-weapons">打开武器库查看外观与数据</button>
+          </div>
+          <div class="set-card">
+            <div class="set-head">AI 难度 <span class="set-tip">仅单人模式生效</span></div>
+            <div class="segmented" id="ai-levels">
+              <button data-level="0">休闲</button><button data-level="1">普通</button><button data-level="2">困难</button><button data-level="3">宗师</button>
+            </div>
+            <div class="set-note" id="ai-desc"></div>
+          </div>
+        </div>
+        <div class="set-col">
+          <div class="set-card">
+            <div class="set-head">对战规则</div>
+            <div class="switch-grid">
+              <div class="switch-row"><div><b>生命条</b><small>仅隐藏显示，规则不变</small></div><button class="switch" id="sw-hp"></button></div>
+              <div class="switch-row"><div><b>镜像模式</b><small>站位与操作左右镜像</small></div><button class="switch" id="sw-mirror"></button></div>
+              <div class="switch-row"><div><b>物理轨迹</b><small>显示击飞翻滚轨迹</small></div><button class="switch" id="sw-trail"></button></div>
+              <div class="switch-row"><div><b>省电模式</b><small>老机型更流畅</small></div><button class="switch" id="sw-lowfx"></button></div>
+            </div>
+            <div class="set-actions">
+              <button class="btn ghost" id="btn-goto-joystick2">摇杆设置</button>
+              <button class="btn ghost" id="btn-goto-desktop2">电脑操控</button>
+            </div>
+          </div>
+          <div class="set-card">
+            <div class="set-head">地图 <span class="set-tip" id="map-head-tip">内置地图 · 支持自定义导入</span></div>
+            <div class="map-list" id="map-list"></div>
+            <div class="map-row">
+              <div class="map-thumb"><canvas id="map-preview" width="220" height="96"></canvas></div>
+              <div class="map-meta"><b id="map-name">简洁对战平台</b><small id="map-desc">标准平台 · 无陷阱</small></div>
+            </div>
+            <div class="map-actions">
+              <button class="btn ghost" id="btn-random-map">随机选图</button>
+              <button class="btn ghost" id="btn-import-map">导入地图 JSON</button>
+              <button class="btn ghost" id="btn-reset-map">恢复初始地图</button>
+            </div>
+            <input type="file" id="map-file" accept=".json,application/json" hidden>
+            <div class="set-note">JSON 字段：platforms / walls / hazards / bounds / spawns / background；bounds.closed = true 即全封闭。</div>
+          </div>
+          <button class="btn solid big" id="btn-settings-start">开始对战</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 在线联机大厅 ============ -->
+    <section class="screen" id="screen-online">
+      <header class="bar">
+        <button class="back-btn" data-back="menu">‹ 返回</button>
+        <div class="bar-title">在线联机</div>
+        <div class="bar-right"><span class="hint-text" id="online-transport">连接检测中…</span></div>
+      </header>
+      <div class="online-body">
+        <div class="online-col">
+          <div class="set-card">
+            <div class="set-head">创建房间</div>
+            <p class="online-p">创建后把房间号发给好友，双方进入同一房间即可对战。</p>
+            <button class="btn solid" id="btn-room-create">创建房间</button>
+            <div class="room-code" id="room-code">------</div>
+            <div class="set-note" id="room-state">尚未创建房间</div>
+          </div>
+          <div class="set-card">
+            <div class="set-head">随机匹配</div>
+            <p class="online-p">进入匹配队列，系统自动为你寻找一位在线对手。</p>
+            <button class="btn ghost" id="btn-random-match">开始随机匹配</button>
+          </div>
+        </div>
+        <div class="online-col">
+          <div class="set-card">
+            <div class="set-head">加入房间</div>
+            <p class="online-p">输入好友的 6 位房间号。</p>
+            <div class="join-row">
+              <input id="room-input" class="txt" maxlength="6" inputmode="numeric" placeholder="输入房间号">
+              <button class="btn solid blue" id="btn-room-join">加入</button>
+            </div>
+          </div>
+          <div class="set-card online-players">
+            <div class="set-head">对战席位</div>
+            <div class="seat"><span class="seat-dot p1"></span><b>玩家 1</b><span id="seat-1">等待中</span></div>
+            <div class="seat"><span class="seat-dot p2"></span><b>玩家 2</b><span id="seat-2">等待中</span></div>
+            <button class="btn solid big" id="btn-online-start" disabled>进入对战</button>
+            <div class="set-note">联机采用主机权威 + 状态插值同步：房主运算物理，对手传输摇杆输入，客户端按时间戳平滑还原，弱网下也不会瞬移。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 摇杆设置（布局 / 手感 两页） ============ -->
+    <section class="screen" id="screen-joystick">
+      <header class="bar">
+        <button class="back-btn" id="btn-joy-back">‹ 返回</button>
+        <div class="bar-title">摇杆设置 <span class="bar-sub">布局与手感自由调整</span></div>
+        <div class="bar-right"><span class="hint-text" id="joy-pos-text">自动保存 · 立即生效</span></div>
+      </header>
+      <div class="joy-body">
+        <div class="joy-preview-wrap">
+          <div class="joy-preview" id="joy-preview">
+            <canvas id="joy-preview-bg" width="800" height="450"></canvas>
+            <div class="joy-edit p1" id="joy-edit-1"><span>玩家 1</span></div>
+            <div class="joy-edit p2" id="joy-edit-2"><span>玩家 2</span></div>
+          </div>
+          <div class="joy-preview-note">方框代表整屏战场。拖动两个圆形摇杆改位置；「手感微调」页可调灵敏度、死区与浮动落点。</div>
+        </div>
+        <div class="joy-control">
+          <div class="segmented joy-mode-tabs" id="joy-mode-tabs">
+            <button data-page="layout" class="on">布局与大小</button><button data-page="feel">手感微调</button>
+          </div>
+
+          <div class="joy-page on" id="joy-page-layout">
+            <div class="set-card">
+              <div class="set-head">选择摇杆</div>
+              <div class="segmented" id="joy-tabs"><button data-p="0" class="on">玩家 1</button><button data-p="1">玩家 2</button></div>
+            </div>
+            <div class="set-card">
+              <div class="set-head">摇杆大小 <span class="set-tip" id="joy-size-val">100%</span></div>
+              <input type="range" id="joy-size" min="60" max="160" step="5" value="100" class="slider">
+              <div class="set-head" style="margin-top:10px">水平位置 <span class="set-tip" id="joy-x-val">120</span></div>
+              <input type="range" id="joy-x" min="0" max="1280" step="10" value="120" class="slider">
+              <div class="set-head" style="margin-top:10px">垂直位置 <span class="set-tip" id="joy-y-val">608</span></div>
+              <input type="range" id="joy-y" min="0" max="720" step="10" value="608" class="slider">
+            </div>
+            <div class="set-card">
+              <div class="joy-actions">
+                <button class="btn ghost" id="btn-joy-reset">恢复默认</button>
+                <button class="btn ghost" id="btn-joy-swap">左右互换</button>
+              </div>
+              <div class="set-note" id="joy-tip">设置保存在本机，单人 / 本地双人 / 联机均生效。横屏时建议放在拇指自然落点。</div>
+            </div>
+          </div>
+
+          <div class="joy-page" id="joy-page-feel">
+            <div class="set-card">
+              <div class="set-head">移动灵敏度 <span class="set-tip" id="joy-sens-val">100%</span></div>
+              <input type="range" id="joy-sens" min="50" max="200" step="5" value="100" class="slider">
+              <div class="set-head" style="margin-top:10px">中心死区 <span class="set-tip" id="joy-dead-val">14%</span></div>
+              <input type="range" id="joy-dead" min="4" max="35" step="1" value="14" class="slider">
+              <div class="set-head" style="margin-top:10px">转圈灵敏度 <span class="set-tip" id="joy-spin-val">100%</span></div>
+              <input type="range" id="joy-spin" min="50" max="200" step="5" value="100" class="slider">
+            </div>
+            <div class="set-card">
+              <div class="switch-row"><div><b>浮动摇杆</b><small>手指落在哪，摇杆中心就跟到哪</small></div><button class="switch" id="sw-joy-float"></button></div>
+              <div class="set-note">推杆经过平滑滤波：直推不会被误判成转圈，上推 / 下拉方向稳定后才触发蓄力跳与能量盾；转圈时仍保留一半走位能力。</div>
+            </div>
+            <div class="set-card"><button class="btn ghost wide" id="btn-joy-feel-reset">恢复默认手感</button></div>
+          </div>
+
+          <button class="btn solid big" id="btn-joy-done">完成</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 电脑操控（桌面端独立系统） ============ -->
+    <section class="screen" id="screen-desktop">
+      <header class="bar">
+        <button class="back-btn" id="btn-desk-back">‹ 返回</button>
+        <div class="bar-title">电脑操控 <span class="bar-sub">键鼠 / 纯键盘 · 独立于手机摇杆</span></div>
+        <div class="bar-right"><span class="hint-text" id="desk-device">设备检测中…</span></div>
+      </header>
+      <div class="desk-body">
+        <div class="desk-col">
+          <div class="set-card">
+            <div class="set-head">启用方式</div>
+            <div class="segmented" id="desk-enabled">
+              <button data-v="auto" class="on">自动识别</button><button data-v="on">始终开启</button><button data-v="off">关闭</button>
+            </div>
+            <div class="set-note" id="desk-state">桌面设备自动切换到键鼠操控，虚拟摇杆会隐藏；手机 / 平板保持原摇杆玩法。</div>
+          </div>
+          <div class="set-card">
+            <div class="set-head">操控方案</div>
+            <div class="segmented" id="desk-scheme">
+              <button data-v="hybrid" class="on">键鼠混合</button><button data-v="keyboard">纯键盘双人</button>
+            </div>
+            <div class="set-note">键鼠混合：玩家 1 用鼠标甩动挥击，玩家 2 用键盘；纯键盘：两位玩家各一套独立按键，同屏对战不冲突。</div>
+          </div>
+          <div class="set-card">
+            <div class="set-head">鼠标灵敏度 <span class="set-tip" id="desk-mouse-val">100%</span></div>
+            <input type="range" id="desk-mouse" min="40" max="220" step="5" value="100" class="slider">
+            <div class="set-head" style="margin-top:10px">键盘挥击速度 <span class="set-tip" id="desk-key-val">13.5</span></div>
+            <input type="range" id="desk-key" min="60" max="240" step="5" value="135" class="slider">
+            <div class="switch-row" style="margin-top:8px"><div><b>对战键位提示</b><small>屏幕上方显示当前方案按键</small></div><button class="switch on" id="sw-desk-hints"></button></div>
+          </div>
+          <button class="btn solid big" id="btn-desk-done">完成</button>
+        </div>
+        <div class="desk-col">
+          <div class="set-card desk-keys">
+            <div class="set-head">键位表 <span class="set-tip" id="desk-keys-scheme">键鼠混合</span></div>
+            <div id="desk-keymap"></div>
+          </div>
+          <div class="set-card">
+            <div class="set-head">操作要点</div>
+            <ul class="help-list">
+              <li><b>鼠标甩动</b>：手臂跟随鼠标方向，甩得越快、冲击力与击退越强。</li>
+              <li><b>左键按住</b>：连续挥击；<b>滚轮</b>改变挥击方向。</li>
+              <li><b>右键 / S</b>：展开能量盾；<b>空格</b>立即起跳，<b>W 按住</b>蓄力跳。</li>
+              <li><b>Esc</b> 暂停 · <b>R</b> 重开；切换输入系统不需要重启对局。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 操作说明 ============ -->
+    <section class="screen" id="screen-help">
+      <header class="bar">
+        <button class="back-btn" data-back="menu">‹ 返回</button>
+        <div class="bar-title">操作说明</div>
+        <div class="bar-right"></div>
+      </header>
+      <div class="help-body">
+        <div class="help-card">
+          <div class="set-head">一个摇杆，全部操作</div>
+          <canvas id="help-joystick" width="260" height="260"></canvas>
+          <ul class="help-list">
+            <li><b>左右推</b>：前后移动</li>
+            <li><b>向上推住</b>：蓄力条填满后自动起跳，跳得不高</li>
+            <li><b>向下拉住</b>：展开能量盾，护盾会随能量缩小</li>
+            <li><b>贴外圈转圈</b>：带动手臂挥动武器</li>
+            <li><b>转得越快</b>：冲击力、击退、伤害越高</li>
+            <li><b>摇杆布局</b>：可自由调整两个摇杆的位置与大小</li>
+          </ul>
+        </div>
+        <div class="help-card">
+          <div class="set-head">胜负规则</div>
+          <ul class="help-list big">
+            <li>把对手<b>血量打空</b>，即获胜。</li>
+            <li>把对手<b>击飞出地图边界</b>，直接获胜；<b>全封闭竞技场</b>没有出界，只能打空血量。</li>
+            <li>重型武器挥得慢但一击飞天；轻兵器挥得快、适合连击拉扯。</li>
+            <li>远程武器会发射弹道；钩、抓可把对手拽向自己；盾牌可格挡与投掷反弹。</li>
+            <li>雷神之锤 / 暴风战斧等特殊武器支持蓄力投掷与飞回。</li>
+          </ul>
+          <div class="set-head" style="margin-top:22px">电脑版操控</div>
+          <div class="kbd-grid">
+            <div><span>玩家 1</span> A / D 移动 · W 蓄力跳 · 空格 立即跳 · S / 右键 能量盾 · 鼠标甩动挥击 · 左键连挥 · J / L 键盘挥臂</div>
+            <div><span>玩家 2</span> ← / → 移动 · ↑ 跳 · ↓ 能量盾 · , / . 挥臂</div>
+            <div><span>通用</span> Esc 暂停 · R 重开 · 滚轮 反转挥击方向</div>
+          </div>
+          <div class="set-note">桌面端会自动启用独立的「电脑操控」系统并隐藏虚拟摇杆；可在主菜单「电脑操控」里切换为纯键盘双人、调整灵敏度或关闭。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 对战界面 ============ -->
+    <section class="screen" id="screen-game">
+      <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+      <div class="hud" id="hud">
+        <div class="hud-player left">
+          <div class="hud-name" id="hud-name-1">玩家 1</div>
+          <div class="hp-track"><div class="hp-fill" id="hp-1"></div></div>
+          <div class="hud-weapon" id="hud-weapon-1">刀</div>
+          <div class="status-row"><span>蓄力</span><i class="status-track"><b id="charge-1"></b></i><span>护盾</span><i class="status-track blue"><b id="shield-1"></b></i></div>
+        </div>
+        <div class="hud-center">
+          <div class="hud-mode" id="hud-mode">单人模式 · 普通</div>
+          <div class="hud-timer" id="hud-timer">00:00</div>
+        </div>
+        <div class="hud-player right">
+          <div class="hud-name" id="hud-name-2">AI 对手</div>
+          <div class="hp-track"><div class="hp-fill" id="hp-2"></div></div>
+          <div class="hud-weapon" id="hud-weapon-2">刀</div>
+          <div class="status-row"><span>蓄力</span><i class="status-track"><b id="charge-2"></b></i><span>护盾</span><i class="status-track blue"><b id="shield-2"></b></i></div>
+        </div>
+      </div>
+      <div class="power-hud" id="power-hud"><span>挥击力度</span><div class="power-track"><div id="power-fill"></div></div></div>
+      <div class="desktop-hints" id="desktop-hints"></div>
+      <button class="pause-btn" id="btn-pause" aria-label="暂停">Ⅱ</button>
+
+      <div class="joystick" id="joy-1" data-player="0">
+        <div class="joy-ring"></div><div class="joy-core"></div><div class="joy-knob"></div><div class="joy-label">玩家 1</div>
+      </div>
+      <div class="joystick right" id="joy-2" data-player="1">
+        <div class="joy-ring"></div><div class="joy-core"></div><div class="joy-knob"></div><div class="joy-label">玩家 2</div>
+      </div>
+
+      <div class="countdown" id="countdown"></div>
+
+      <div class="pause-panel" id="pause-panel">
+        <div class="set-head">已暂停</div>
+        <button class="btn solid" id="btn-resume">继续对战</button>
+        <button class="btn ghost" id="btn-restart">重新开始</button>
+        <button class="btn ghost" id="btn-pause-joy">摇杆布局</button>
+        <button class="btn ghost" id="btn-quit">返回主菜单</button>
+      </div>
+    </section>
+
+    <!-- ============ 结算界面 ============ -->
+    <section class="screen" id="screen-result">
+      <div class="result-card">
+        <div class="result-kicker">对战结束</div>
+        <h1 id="result-title">玩家 1 获胜</h1>
+        <div class="result-reason" id="result-reason">对手血量归零</div>
+        <canvas id="result-preview" width="560" height="180"></canvas>
+        <div class="result-actions">
+          <button class="btn solid" id="btn-again">再来一局</button>
+          <button class="btn ghost" id="btn-change-weapon">更换武器</button>
+          <button class="btn ghost" id="btn-result-menu">返回主菜单</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 横屏提示（非弹窗，仅方向引导） -->
+    <div id="rotate-hint">
+      <div class="rotate-icon">▭</div>
+      <div>请横屏游玩</div>
+      <small>旋转手机后画面自动铺满整屏 · iPhone 请先关闭「竖排方向锁定」</small>
+    </div>
+  </div>
+</div>
+
+<script src="js/weapons.js"></script>
+<script src="js/maps.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/input.js"></script>
+<script src="js/desktop.js"></script>
+<script src="js/net.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

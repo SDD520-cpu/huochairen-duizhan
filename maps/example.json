@@ -1,0 +1,28 @@
+{
+  "name": "双层擂台 · 示例",
+  "desc": "自定义导入示例 · 双平台 + 陷阱；walls 可加墙体，bounds.closed 为 true 即无出界",
+  "closed": false,
+  "walls": [],
+  "platforms": [
+    { "x": 90, "y": 588, "w": 1100, "h": 132, "color": "#e7ecf3" },
+    { "x": 430, "y": 430, "w": 420, "h": 26, "color": "#dce6f2" }
+  ],
+  "hazards": [
+    { "x": 590, "y": 566, "w": 100, "h": 22, "type": "spike", "power": 1.2, "push": 40 },
+    { "x": 1120, "y": 566, "w": 70, "h": 22, "type": "lava", "power": 1.5, "push": -60 }
+  ],
+  "spawns": [
+    { "x": 320, "y": 588 },
+    { "x": 960, "y": 588 }
+  ],
+  "bounds": { "left": -70, "right": 1350, "top": -320, "bottom": 830 },
+  "background": {
+    "top": "#fbfcfe",
+    "bottom": "#e9eef6",
+    "grid": true,
+    "shapes": [
+      { "type": "circle", "x": 220, "y": 160, "r": 90, "color": "rgba(120,150,190,.07)" },
+      { "type": "circle", "x": 1080, "y": 240, "r": 130, "color": "rgba(120,150,190,.06)" }
+    ]
+  }
+}
