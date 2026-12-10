@@ -15,7 +15,7 @@ if (!html.includes(CSS_TAG)) throw new Error('index.html 中找不到样式引�
 
 html = html.replace(CSS_TAG, '<style>\n' + css.replace(/<\/style/gi, '<\\/style') + '\n</style>');
 
-const SCRIPTS = ['weapons', 'maps', 'physics', 'input', 'desktop', 'net', 'game'];
+const SCRIPTS = ['weapons', 'maps', 'physics', 'input', 'desktop', 'stats', 'net', 'game'];
 SCRIPTS.forEach(name => {
   const tag = '<script src="js/' + name + '.js"></script>';
   if (!html.includes(tag)) throw new Error('index.html 中找不到脚本引用: ' + tag);
